@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import type {Goal} from '../types/goal'
+import GoalItem from './GoalItem.vue';
+
+defineProps<{
+    goals:Goal[]
+}>()
+
+const emit = defineEmits<{
+    delete:[id:number]
+    edit:[goal:Goal]
+}>()
+</script>
+
+<template>
+    <section>
+        <h2>全部目標</h2>
+        <p v-if="goals.length === 0">
+            目前還沒有目標
+        </p>
+
+        <ol v-else>
+            <GoalItem 
+                v-for="goal in goals"
+                :key="goal.id"
+                :goal="goal"
+                @delete="emit('delete', $event)"
+                @edit="emit('edit', $event)"
+            />
+        </ol>
+    </section>
+</template>
