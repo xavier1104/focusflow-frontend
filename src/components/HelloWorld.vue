@@ -1,13 +1,41 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import type {Goal} from '../types/goal'
 import GoalList from './GoalList.vue'
 import GoalForm from './GoalForm.vue'
+import { getGoals } from '../api/goalApi.ts'
 
+const isLoading = ref(true)
 const goalName = ref('')
 const goals = ref<Goal[]>([])
 const editingId = ref<number | null>(null)
-let nextId = 1;
+const errorMessage = ref('')
+
+let nextId = 4;
+
+onMounted(loadGoals)
+
+async function loadGoals(){
+  isLoading.value = true
+  errorMessage.value = ''
+
+  try{
+    console.log("開始取得目標資料")
+    
+
+    // await new Promise(ok => setTimeout(ok, 2000))
+
+    goals.value = await getGoals()
+
+    isLoading.value = false
+    console.log("FocusFlow 首頁已載入")
+  }catch(error){
+    console.log(error)
+    errorMessage.value = "載入目標失敗，請稍後再試"
+  }finally{
+    isLoading.value = false
+  }
+}
 
 function addGoal(){
   if(goalName.value.trim() === ''){
@@ -62,16 +90,27 @@ function cancelEdit(){
 </script>
 
 <template>
-  <GoalForm
-    v-model.trim.capitalize="goalName"
-    :is-editing="editingId !== null"
-    @submit="addGoal"
-    @cancel="cancelEdit"
-  />
-  <p>目前輸入:{{goalName}}</p>
-  <GoalList 
-    :goals="goals"
-    @delete="deleteGoal"
-    @edit="editGoal"
+  <p v-if="isLoading">
+    正在載入目標資料...
+  </p>
+  <p v-else-if="errorMessage">
+    {{ errorMessage }}
+    <button @click="loadGoals">
+      重新載入
+    </button>
+  </p>
+  <template v-else>
+    <GoalForm
+      v-model.trim.capitalize="goalName"
+      :is-editing="editingId !== null"
+      @submit="addGoal"
+      @cancel="cancelEdit"
     />
+    <p>目前輸入:{{goalName}}</p>
+    <GoalList 
+      :goals="goals"
+      @delete="deleteGoal"
+      @edit="editGoal"
+      />
+  </template>
 </template>
