@@ -1,6 +1,6 @@
 import type { ApiResponse } from '../types/api'
 import http from './http'
-import type {Goal} from '../types/goal'
+import type {Goal, CreateGoalRequest, UpdateGoalRequest} from '../types/goal'
 
 export async function getGoals():Promise<Goal[]> {
     console.log('API 請求網址：', http.defaults.baseURL)
@@ -11,5 +11,24 @@ export async function getGoals():Promise<Goal[]> {
 
     console.log('請求資料:', response.data)
     
+    return response.data.data
+}
+
+export async function deleteGoal(id:number):Promise<void>{
+    await http.delete(`/goals/${id}`)
+}
+
+export async function createGoal(
+    data: CreateGoalRequest
+):Promise<Goal>{
+    const response = await http.post<ApiResponse<Goal>>('/goals', data)
+    return response.data.data
+}
+
+export async function updateGoal(
+    id:number,
+    data:UpdateGoalRequest
+):Promise<Goal>{
+    const response = await http.put<ApiResponse<Goal>>(`/goals/${id}`, data)
     return response.data.data
 }

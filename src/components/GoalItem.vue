@@ -14,7 +14,10 @@ const emit = defineEmits<{
 
 <template>
     <li>
-        {{ goal.title }}
+        <h3>{{ goal.title }}</h3>
+        <p>分類:{{ goal.categoryName }}</p>
+        <p>優先級:{{goal.priority}}</p>
+
         <button @click="emit('delete', goal.id)">
             刪除
         </button>
