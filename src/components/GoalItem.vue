@@ -3,6 +3,7 @@ import type {Goal} from '../types/goal'
 
 defineProps<{
     goal:Goal
+    deletingId:number | null
 }>()
 
 const emit = defineEmits<{
@@ -18,8 +19,10 @@ const emit = defineEmits<{
         <p>分類:{{ goal.categoryName }}</p>
         <p>優先級:{{goal.priority}}</p>
 
-        <button @click="emit('delete', goal.id)">
-            刪除
+        <button 
+            :disabled="deletingId === goal.id"
+            @click="emit('delete', goal.id)">
+            {{ deletingId === goal.id? "刪除中..." : "刪除" }}
         </button>
         <button @click="emit('edit', goal)">
             編輯

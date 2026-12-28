@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import type {Goal} from '../types/goal'
 import GoalList from './GoalList.vue'
 import GoalForm from './GoalForm.vue'
 import { getGoals, deleteGoal as deleteGoalApi, createGoal as createGoalApi, updateGoal as updateGoalApi } from '../api/goalApi.ts'
 import axios from 'axios'
+import type { Milestone } from '../types/milestone.ts'
+import { getMilestones } from '../api/milestoneApi.ts'
+import MilestoneList from './MilestoneList.vue'
+
 
 const isLoading = ref(true)
 const goalName = ref('')
@@ -15,8 +19,13 @@ const deleteErrorMessage = ref('')
 const createErrorMessage = ref('')
 const updateErrorMessage = ref('')
 const successMessage = ref('')
+const isSubmitting = ref(false)
+const deletingId = ref<number | null>(null)
 
-let nextId = 100;
+const milestones = ref<Milestone[]>([])
+const selectedGoalId = ref<number | null>(null)
+
+let successTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(loadGoals)
 
@@ -41,77 +50,78 @@ async function loadGoals(){
   }
 }
 
+onUnmounted(()=>{
+  if(successTimer !== null){
+    clearTimeout(successTimer)
+    successTimer = null
+  }
+})
+
 async function addGoal(){
   if(goalName.value.trim() === ''){
     return
   }
+
+  if (isSubmitting.value){return}
+  isSubmitting.value = true
+
   const name = goalName.value.trim();
   createErrorMessage.value = ''
   updateErrorMessage.value = ''
   successMessage.value = ''
 
-  if(editingId.value === null){
-    try{
-      const newGoal = await createGoalApi({
-        title: name,
-        priority:1,
-        categoryId:1
-      })
+  try{
+    if(editingId.value === null){
+        const newGoal = await createGoalApi({
+          title: name,
+          priority:1,
+          categoryId:1
+        })
+  
+        goals.value.push(newGoal)
+        goalName.value = ''
+        showSuccess("新增目標成功")
+        console.log("新增目標成功:", newGoal)
 
-      goals.value.push(newGoal)
-      goalName.value = ''
-      successMessage.value = "新增目標成功" 
-      setTimeout(() => {
-        successMessage.value = ''
-      }, 3000);
-      console.log("新增目標成功:", newGoal)
-    }catch(error){
-      console.error("新增目標失敗:", error)
-      if(axios.isAxiosError(error)){
-        createErrorMessage.value = error.response?.data?.message || "新增目標失敗，請稍後再試"
-      }
-      else{
-        createErrorMessage.value = "發生未知錯誤"
-      }
     }
-  }
-  else {
-    const index = goals.value.findIndex(goal => goal.id === editingId.value)
-    if(index === -1){return}
-
-    const goal = goals.value[index]
-    if(goal === null){ return }
-      try{
-      
-      const updatedGoal = await updateGoalApi(goal.id, {
-        title:name,
-        priority:goal.priority,
-        categoryId:goal.categoryId
-      })
-
-      goals.value[index] = updatedGoal
-      editingId.value = null
-      goalName.value = ''
-      successMessage.value = "更新目標成功"
-      setTimeout(() => {
-        successMessage.value = ''
-      }, 3000);
-      console.log("更新目標成功", updatedGoal)
-    }catch(error){
-      console.error("更新目標失敗", error)
-      if(axios.isAxiosError(error)){
-        updateErrorMessage.value = error.response?.data?.message || "更新目標失敗，請稍後再試"
+    else {
+      const index = goals.value.findIndex(goal => goal.id === editingId.value)
+      if(index === -1){return}
+  
+      const goal = goals.value[index]
+        const updatedGoal = await updateGoalApi(goal.id, {
+          title:name,
+          priority:goal.priority,
+          categoryId:goal.categoryId
+        })
+  
+        goals.value[index] = updatedGoal
+        editingId.value = null
+        goalName.value = ''
+        showSuccess("更新目標成功")
+        console.log("更新目標成功", updatedGoal)
       }
-      else{
-        updateErrorMessage.value = "未知的錯誤"
-      }
+  }catch(error){
+    console.error("目標操作失敗:", error)
+    
+    const message = axios.isAxiosError(error)? error.response?.data?.message || '操作失敗，請稍後再試' : '發生未知錯誤'
+    if(editingId.value === null){
+      createErrorMessage.value = message
     }
+    else{
+      updateErrorMessage.value = message
+    }
+  }finally{
+    isSubmitting.value = false
   }
 
 }
 
 async function deleteGoal(id:number){
+  if(deletingId.value !== null){return}
+  
   deleteErrorMessage.value = ''
+  successMessage.value = ''
   const index = goals.value.findIndex(goal => goal.id === id)
   if(index === -1){
     return
@@ -121,13 +131,20 @@ async function deleteGoal(id:number){
     cancelEdit()
   }
 
+  deletingId.value = id
+  
   try{
     await deleteGoalApi(id)
     goals.value.splice(index, 1)
+    showSuccess("刪除目標成功")
     console.log("刪除目標成功:", id)
   }catch(error){
     console.error("刪除目標失敗:", error)
-    deleteErrorMessage.value = "刪除目標失敗，請稍後再試"
+
+    deleteErrorMessage.value = axios.isAxiosError(error)? error.response?.data?.message || '刪除目標失敗，請稍後再試' : "發生未知錯誤"
+
+  }finally{
+    deletingId.value = null
   }
 }
 
@@ -145,6 +162,28 @@ function cancelEdit(){
   editingId.value = null;
   goalName.value = ''
 }
+
+function showSuccess(message:string){
+  successMessage.value = message
+
+  if(successTimer !== null){
+    clearTimeout(successTimer);
+  }
+
+  successTimer = setTimeout(() =>{
+    successMessage.value = ''
+    successTimer = null
+  }, 3000)
+}
+
+async function loadMilestones(goalId:number){
+  try{
+    milestones.value = await getMilestones(goalId)
+    selectedGoalId.value = goalId
+  }catch(error){
+    console.log("取得里程碑失敗", error)
+  }
+}
 </script>
 
 <template>
@@ -161,6 +200,7 @@ function cancelEdit(){
     <GoalForm
       v-model.trim.capitalize="goalName"
       :is-editing="editingId !== null"
+      :is-submitting="isSubmitting"
       @submit="addGoal"
       @cancel="cancelEdit"
     />
@@ -179,6 +219,7 @@ function cancelEdit(){
     </p>
     <GoalList 
       :goals="goals"
+      :deleting-id="deletingId"
       @delete="deleteGoal"
       @edit="editGoal"
       />

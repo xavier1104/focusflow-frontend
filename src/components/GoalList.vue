@@ -4,6 +4,7 @@ import GoalItem from './GoalItem.vue';
 
 defineProps<{
     goals:Goal[]
+    deletingId:number | null
 }>()
 
 const emit = defineEmits<{
@@ -24,6 +25,7 @@ const emit = defineEmits<{
                 v-for="goal in goals"
                 :key="goal.id"
                 :goal="goal"
+                :deleting-id="deletingId"
                 @delete="emit('delete', $event)"
                 @edit="emit('edit', $event)"
             />
