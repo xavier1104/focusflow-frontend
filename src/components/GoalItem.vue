@@ -9,6 +9,7 @@ defineProps<{
 const emit = defineEmits<{
     delete:[id:number]
     edit:[goal:Goal]
+    select:[id:number]
 }>()
 
 </script>
@@ -26,6 +27,10 @@ const emit = defineEmits<{
         </button>
         <button @click="emit('edit', goal)">
             編輯
+        </button>
+        <button
+            @click="emit('select', goal.id)">
+            查看里程碑
         </button>
     </li>
 </template>

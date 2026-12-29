@@ -10,6 +10,7 @@ defineProps<{
 const emit = defineEmits<{
     delete:[id:number]
     edit:[goal:Goal]
+    select:[id:number]
 }>()
 </script>
 
@@ -28,6 +29,7 @@ const emit = defineEmits<{
                 :deleting-id="deletingId"
                 @delete="emit('delete', $event)"
                 @edit="emit('edit', $event)"
+                @select="emit('select', $event)"
             />
         </ol>
     </section>

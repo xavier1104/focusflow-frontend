@@ -11,3 +11,7 @@ export interface CreateMilestoneRequest{
     title:string
     weight:number
 }
+
+export interface UpdateMilestoneCompletedRequest{
+    completed:boolean
+}

@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import type {Goal} from '../types/goal'
 import GoalList from './GoalList.vue'
 import GoalForm from './GoalForm.vue'
 import { getGoals, deleteGoal as deleteGoalApi, createGoal as createGoalApi, updateGoal as updateGoalApi } from '../api/goalApi.ts'
 import axios from 'axios'
 import type { Milestone } from '../types/milestone.ts'
-import { getMilestones } from '../api/milestoneApi.ts'
 import MilestoneList from './MilestoneList.vue'
+import type { CreateMilestoneRequest } from '../types/milestone.ts'
+import {
+  getMilestones, createMilestone as createMilestoneApi, 
+  updateMilestoneCompleted,
+  deleteMilestone as deleteMilestoneApi
+} from '../api/milestoneApi.ts'
 
+import MilestoneForm from './MilestoneForm.vue'
 
 const isLoading = ref(true)
 const goalName = ref('')
@@ -24,7 +30,15 @@ const deletingId = ref<number | null>(null)
 
 const milestones = ref<Milestone[]>([])
 const selectedGoalId = ref<number | null>(null)
-
+const isMilestoneSubmitting = ref(false)
+const milestoneResetKey = ref(0)
+const milestoneProgress = computed(() => {
+  return milestones.value
+    .filter(milestone => milestone.completed)
+    .reduce((total, milestone) => {
+      return total + milestone.weight
+    }, 0)
+})
 let successTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(loadGoals)
@@ -184,6 +198,61 @@ async function loadMilestones(goalId:number){
     console.log("取得里程碑失敗", error)
   }
 }
+
+async function addMilestone(data:CreateMilestoneRequest){
+  if(isMilestoneSubmitting.value){return}
+  
+  if(selectedGoalId.value === null){
+    return
+  }
+
+  isMilestoneSubmitting.value = true
+  try{
+    await createMilestoneApi(selectedGoalId.value, data)
+    
+    await loadMilestones(selectedGoalId.value)
+    milestoneResetKey.value++
+    console.log("新增里程碑成功")
+  }catch(error){
+    console.error("新增里程碑失敗", error)
+  }finally{
+    isMilestoneSubmitting.value = false
+  }
+}
+
+async function toggleMilestoneCompleted(
+  milestoneId:number,
+  completed:boolean
+){
+  if(selectedGoalId.value === null){
+    return
+  }
+
+  try{
+    await updateMilestoneCompleted(selectedGoalId.value, milestoneId, {
+      completed
+    })
+
+    await loadMilestones(selectedGoalId.value)
+    console.log("更新里程碑完成狀態成功")
+  }catch(error){
+    console.error("更新里程碑完成狀態失敗", error)
+  }
+}
+
+async function removeMilestone(
+  milestoneId:number
+){
+  if(selectedGoalId.value === null){return}
+
+  try{
+    await deleteMilestoneApi(selectedGoalId.value, milestoneId)
+    await loadMilestones(selectedGoalId.value)
+    console.log("刪除里程碑成功")
+  }catch(error){
+    console.error("刪除里程碑失敗", error)
+  }
+}
 </script>
 
 <template>
@@ -222,7 +291,35 @@ async function loadMilestones(goalId:number){
       :deleting-id="deletingId"
       @delete="deleteGoal"
       @edit="editGoal"
+      @select="loadMilestones"
       />
+    <section v-if="selectedGoalId !== null">
+      <h3>目標完成進度</h3>
+      
+      <div class="progress-container">
+        <div
+          class="progress-fill"
+          :style="{width:`${milestoneProgress}%`}"
+          ></div>
+      </div>
+
+      <p>{{ milestoneProgress }}%</p>
+    </section>
+    <MilestoneList
+      v-if="selectedGoalId !== null"
+      :milestones="milestones"
+      @toggle-completed="toggleMilestoneCompleted"
+      @delete="removeMilestone"
+      >
+    </MilestoneList>
+    
+    <MilestoneForm
+      v-if="selectedGoalId !== null"
+      :is-submitting="isMilestoneSubmitting"
+      :reset-key="milestoneResetKey"
+      @submit="addMilestone"
+      >
+    </MilestoneForm>
   </template>
 </template>
 
@@ -232,5 +329,20 @@ async function loadMilestones(goalId:number){
   background: #dcfce7;
   padding: 10px;
   border-radius: 8px;
+}
+
+.progress-container{
+  width: 100%;
+  height: 16px;
+  background-color: #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden
+}
+
+.progress-fill{
+  height: 100%;
+  background-color: #22c55e;
+  border-radius: 10px;
+  transition: width 0.3s ease;
 }
 </style>
