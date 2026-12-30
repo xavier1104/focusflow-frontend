@@ -39,6 +39,17 @@ const milestoneProgress = computed(() => {
       return total + milestone.weight
     }, 0)
 })
+const completedCount = computed(() => {
+  return milestones.value
+    .filter(milestone => milestone.completed)
+    .length
+})
+const totalMilestoneCount = computed(() => {
+  return milestones.value.length
+})
+const remainMilestoneCount = computed(() => {
+  return totalMilestoneCount.value - completedCount.value
+})
 let successTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(loadGoals)
@@ -256,71 +267,88 @@ async function removeMilestone(
 </script>
 
 <template>
-  <p v-if="isLoading">
-    正在載入目標資料...
-  </p>
-  <p v-else-if="errorMessage">
-    {{ errorMessage }}
-    <button @click="loadGoals">
-      重新載入
-    </button>
-  </p>
-  <template v-else>
-    <GoalForm
-      v-model.trim.capitalize="goalName"
-      :is-editing="editingId !== null"
-      :is-submitting="isSubmitting"
-      @submit="addGoal"
-      @cancel="cancelEdit"
-    />
-    <p>目前輸入:{{goalName}}</p>
-    <p v-if="deleteErrorMessage">
-      {{ deleteErrorMessage }}
-    </p>
-    <p v-if="createErrorMessage">
-      {{ createErrorMessage }}
-    </p>
-    <p v-if="updateErrorMessage">
-      {{ updateErrorMessage }}
-    </p>
-    <p v-if="successMessage" class="success-message">
-      {{ successMessage }}
-    </p>
-    <GoalList 
-      :goals="goals"
-      :deleting-id="deletingId"
-      @delete="deleteGoal"
-      @edit="editGoal"
-      @select="loadMilestones"
-      />
-    <section v-if="selectedGoalId !== null">
-      <h3>目標完成進度</h3>
-      
-      <div class="progress-container">
-        <div
-          class="progress-fill"
-          :style="{width:`${milestoneProgress}%`}"
-          ></div>
-      </div>
+    <main>
+        <h1>Focus Flow 儀表板</h1>
+        <p>歡迎回來!持續累積你的努力</p>
+        <p v-if="isLoading">
+            正在載入目標資料...
+        </p>
+        <p v-else-if="errorMessage">
+            {{ errorMessage }}
+            <button @click="loadGoals">
+            重新載入
+            </button>
+        </p>
+        <template v-else>
+            <GoalForm
+            v-model.trim.capitalize="goalName"
+            :is-editing="editingId !== null"
+            :is-submitting="isSubmitting"
+            @submit="addGoal"
+            @cancel="cancelEdit"
+            />
+            <p>目前輸入:{{goalName}}</p>
+            <p v-if="deleteErrorMessage">
+            {{ deleteErrorMessage }}
+            </p>
+            <p v-if="createErrorMessage">
+            {{ createErrorMessage }}
+            </p>
+            <p v-if="updateErrorMessage">
+            {{ updateErrorMessage }}
+            </p>
+            <p v-if="successMessage" class="success-message">
+            {{ successMessage }}
+            </p>
+            <GoalList 
+            :goals="goals"
+            :deleting-id="deletingId"
+            @delete="deleteGoal"
+            @edit="editGoal"
+            @select="loadMilestones"
+            />
+            <section v-if="selectedGoalId !== null && totalMilestoneCount > 0">
+            <h3>目標完成進度</h3>
+            
+            <div class="progress-container">
+                <div
+                class="progress-fill"
+                :style="{width:`${milestoneProgress}%`}"
+                ></div>
+            </div>
 
-      <p>{{ milestoneProgress }}%</p>
-    </section>
-    <MilestoneList
-      v-if="selectedGoalId !== null"
-      :milestones="milestones"
-      @toggle-completed="toggleMilestoneCompleted"
-      @delete="removeMilestone"
-      >
-    </MilestoneList>
-    
-    <MilestoneForm
-      v-if="selectedGoalId !== null"
-      :is-submitting="isMilestoneSubmitting"
-      :reset-key="milestoneResetKey"
-      @submit="addMilestone"
-      >
-    </MilestoneForm>
-  </template>
+            <p>{{ milestoneProgress }}%</p>
+            
+            </section>
+            <p v-if="milestones.length === 0">
+            目前還沒有里程碑，快來新增第一個吧
+            </p>
+            <div v-else>
+            <p>
+                已完成{{ completedCount }} / {{ totalMilestoneCount }} 里程碑
+            </p>
+
+            <p>
+                尚有{{ totalMilestoneCount - completedCount }} 個待完成
+            </p>
+            </div>
+            <MilestoneList
+            v-if="selectedGoalId !== null"
+            :milestones="milestones"
+            @toggle-completed="toggleMilestoneCompleted"
+            @delete="removeMilestone"
+            >
+            </MilestoneList>
+            
+            <MilestoneForm
+            v-if="selectedGoalId !== null"
+            :is-submitting="isMilestoneSubmitting"
+            :reset-key="milestoneResetKey"
+            @submit="addMilestone"
+            >
+            </MilestoneForm>
+        </template>
+    </main>
 </template>
 
 <style scoped>

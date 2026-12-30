@@ -14,6 +14,11 @@ export async function getGoals():Promise<Goal[]> {
     return response.data.data
 }
 
+export async function getGoal(id:number):Promise<Goal>{
+    const response = await http.get<ApiResponse<Goal>>(`/goals/${id}`)
+    return response.data.data
+}
+
 export async function deleteGoal(id:number):Promise<void>{
     await http.delete(`/goals/${id}`)
 }
