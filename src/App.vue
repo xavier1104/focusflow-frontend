@@ -11,7 +11,7 @@ function toggleLogin(){
   if(isLoggedIn.value){
     const redirect = route.query.redirect
     if(typeof redirect === 'string'){
-      router.push(redirect)
+      router.replace(redirect)
     }
   }
 }

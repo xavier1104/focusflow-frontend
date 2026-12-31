@@ -1,15 +1,26 @@
 <script setup lang="ts">
-
+import GoalSidebar from './GoalSidebar.vue';
 </script>
 
 <template>
-    <main>
-        <h1>目標管理</h1>
+    <div class="goals-layout">
+        <GoalSidebar/>
 
-        <nav>
-            <RouterLink to="goals">目標列表</RouterLink>
-        </nav>
-
-        <RouterView></RouterView>
-    </main>
+        <main class="main-content">
+            <RouterView></RouterView>
+        </main>
+    </div>
 </template>
+
+<style scoped>
+    .goals-layout{
+        display: flex;
+        min-height: 80vh;
+    }
+
+    .main-content{
+        flex:1;
+        min-width: 0;
+        padding: 24px;
+    }
+</style>
